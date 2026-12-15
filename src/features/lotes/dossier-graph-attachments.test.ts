@@ -26,6 +26,17 @@ describe("requisitos del expediente", () => {
     expect(progressText(requirements)).toBe("2 de 3 requisitos cumplidos");
   });
 
+  it("explica el requisito de los teléfonos y no falla con uno desconocido", () => {
+    const views = requirementViews("lot-1", [
+      { key: "NO_PENDING_DEVICE_RECORDS", met: false, message: "1 teléfono tiene registros de este lote sin enviar" },
+      { key: "REQUISITO_FUTURO", met: false, message: "Falta algo nuevo" },
+    ]);
+    expect(views).toMatchObject([
+      { title: "Teléfonos sin registros por enviar", met: false, action: null },
+      { title: "Otro requisito", message: "Falta algo nuevo", action: null },
+    ]);
+  });
+
   it("nombra el JSON canónico con el código de lote o, sin él, la referencia", () => {
     expect(canonicalFilename({ lotCode: "CVJ-2026-SINGANI-004", reference: "CVJ-L2026-005" })).toBe(
       "expediente-CVJ-2026-SINGANI-004.json",

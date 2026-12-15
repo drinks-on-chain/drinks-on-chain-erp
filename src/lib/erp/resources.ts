@@ -8,7 +8,6 @@ import {
   BottlingPreviewSchema,
   CollectionSchema,
   CorrectionSchema,
-  DossierPreviewSchema,
   EnologicalTreatmentSchema,
   FermentationLogSchema,
   FermentationTankDetailSchema,
@@ -32,7 +31,6 @@ import {
   TokenizationRequestSummarySchema,
   TerroirResponseSchema,
   WineAgingResponseSchema,
-  AuditEventSchema,
   EffectiveSettingSchema,
   InvitationSchema,
   MemberSchema,
@@ -79,6 +77,7 @@ import {
   type UpdateMemberRoleDto,
   type UpdateWineryDto,
 } from "@drinks-on-chain/mocks";
+import { AuditEventSchema, DossierPreviewSchema } from "./open-enums";
 import { TraceDashboardSchema } from "./dashboard-schema";
 import { api, apiFile } from "@/lib/api/client";
 import { pageSchema, type Page } from "@/lib/api/envelope";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Building2, Eye, ScrollText } from "lucide-react";
-import type { AuditEvent } from "@drinks-on-chain/mocks";
+import type { AuditEvent } from "@/lib/erp/open-enums";
 import {
   Badge,
   Button,

@@ -1,4 +1,4 @@
-import type { AuditEvent } from "@drinks-on-chain/mocks";
+import type { AuditEvent } from "@/lib/erp/open-enums";
 import type { AuditQuery } from "@/lib/erp/resources";
 
 // Bitácora propia de la bodega (contrato de la Ola 1 §7, `GET /v1/organizations/current/audit`):
@@ -71,7 +71,8 @@ const ACTION_LABELS: Record<string, string> = Object.assign({}, ...AUDIT_ACTION_
 
 export const auditActionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 
-const SOURCE_LABELS: Record<AuditEvent["source"]["app"], string> = {
+const SOURCE_LABELS: Record<string, string> = {
+  MOBILE: "App móvil",
   ERP: "ERP",
   MARKETPLACE: "Marketplace",
   BACKOFFICE: "Backoffice",
