@@ -10,8 +10,9 @@ import type {
 
 export type PhytoDecision = Exclude<PhytosanitaryStatus, "PENDING_INSPECTION">;
 
-/** Rechazar y poner en cuarentena exigen el motivo (`notes`). */
-export const requiresReason = (decision: PhytoDecision) => decision === "REJECTED" || decision === "QUARANTINE";
+/** Exigen motivo (`notes`): rechazar, poner en cuarentena y aprobar una uva que estaba en cuarentena. */
+export const requiresReason = (decision: PhytoDecision, status: PhytosanitaryStatus) =>
+  decision !== "APPROVED" || status === "QUARANTINE";
 
 /** Dictámenes del más reciente al más antiguo: el primero es el vigente. */
 export function sortDecisions(items: readonly PhytoDecisionRecord[] | undefined): PhytoDecisionRecord[] {
@@ -20,10 +21,15 @@ export function sortDecisions(items: readonly PhytoDecisionRecord[] | undefined)
   );
 }
 
-export const PHYTO_DECISIONS: Record<
-  PhytoDecision,
-  { action: string; title: string; confirm: string; done: string; variant: "destructive" | "secondary" | "success" }
-> = {
+type DecisionConfig = {
+  action: string;
+  title: string;
+  confirm: string;
+  done: string;
+  variant: "destructive" | "secondary" | "success";
+};
+
+const PHYTO_DECISIONS: Record<PhytoDecision, DecisionConfig> = {
   REJECTED: {
     action: "Rechazar lote",
     title: "Rechazar el lote",
@@ -47,15 +53,28 @@ export const PHYTO_DECISIONS: Record<
   },
 };
 
+/** Otra cuarentena tras una reinspección que no la resuelve. */
+const REPEAT_QUARANTINE: DecisionConfig = {
+  action: "Mantener en cuarentena",
+  title: "Mantener en cuarentena el lote",
+  confirm: "Sí, mantener en cuarentena",
+  done: "El lote sigue en cuarentena",
+  variant: "secondary",
+};
+
+/** Textos y estilo de una decisión según el estado actual del pesaje. */
+export function decisionConfig(decision: PhytoDecision, status: PhytosanitaryStatus): DecisionConfig {
+  return decision === "QUARANTINE" && status === "QUARANTINE" ? REPEAT_QUARANTINE : PHYTO_DECISIONS[decision];
+}
+
 /** Se dictamina un lote pendiente o en cuarentena; aprobado y rechazado son definitivos. */
 export function canDecidePhyto(status: PhytosanitaryStatus): boolean {
   return status === "PENDING_INSPECTION" || status === "QUARANTINE";
 }
 
-/** Decisiones que ofrece cada estado (en cuarentena no se vuelve a poner en cuarentena). */
+/** Decisiones que ofrece cada estado. La cuarentena se puede repetir: el tope lo decide el servidor. */
 export function availableDecisions(status: PhytosanitaryStatus): PhytoDecision[] {
-  if (!canDecidePhyto(status)) return [];
-  return status === "QUARANTINE" ? ["REJECTED", "APPROVED"] : ["REJECTED", "QUARANTINE", "APPROVED"];
+  return canDecidePhyto(status) ? ["REJECTED", "QUARANTINE", "APPROVED"] : [];
 }
 
 export type HarvestFilters = { status?: PhytosanitaryStatus | null; year?: number | null };

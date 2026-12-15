@@ -8,12 +8,12 @@ import { UploadField } from "@/features/origen/components/upload-field";
 import { useCreatePhytoDecision } from "@/lib/erp/hooks";
 import { useReturnFocus } from "@/lib/use-return-focus";
 import { outOfRangeCount } from "../lab-targets";
-import { availableDecisions, PHYTO_DECISIONS, requiresReason, type PhytoDecision } from "../phyto";
+import { availableDecisions, decisionConfig, requiresReason, type PhytoDecision } from "../phyto";
 
 /**
  * Dictamen fitosanitario (contrato de la Ola 2 §3.4): botones masivos (rechazar / cuarentena /
  * aprobar) y confirmación explícita en un modal, con informe de inspección opcional y motivo
- * (obligatorio al rechazar o poner en cuarentena). Cada dictamen se añade al historial con su
+ * (obligatorio al rechazar, al poner en cuarentena y al aprobar una uva en cuarentena). Cada dictamen se añade al historial con su
  * autor; el servidor decide si aún se puede dictaminar.
  */
 export function PhytoDecisionPanel({ batch }: { batch: HarvestBatchDetail }) {
@@ -27,8 +27,8 @@ export function PhytoDecisionPanel({ batch }: { batch: HarvestBatchDetail }) {
 
   const decisions = availableDecisions(batch.phytosanitaryStatus);
   const outOfRange = outOfRangeCount(batch);
-  const config = decision ? PHYTO_DECISIONS[decision] : null;
-  const needsReason = decision !== null && requiresReason(decision);
+  const config = decision ? decisionConfig(decision, batch.phytosanitaryStatus) : null;
+  const needsReason = decision !== null && requiresReason(decision, batch.phytosanitaryStatus);
 
   function open(d: PhytoDecision) {
     setDecision(d);
@@ -64,12 +64,15 @@ export function PhytoDecisionPanel({ batch }: { batch: HarvestBatchDetail }) {
 
   return (
     <>
-      <div className={decisions.length === 3 ? "grid gap-4 md:grid-cols-3" : "grid gap-4 md:grid-cols-2"}>
-        {decisions.map((d) => (
-          <Button key={d} size="xl" variant={PHYTO_DECISIONS[d].variant} onClick={() => open(d)}>
-            {PHYTO_DECISIONS[d].action}
-          </Button>
-        ))}
+      <div className="grid gap-4 md:grid-cols-3">
+        {decisions.map((d) => {
+          const { action, variant } = decisionConfig(d, batch.phytosanitaryStatus);
+          return (
+            <Button key={d} size="xl" variant={variant} onClick={() => open(d)}>
+              {action}
+            </Button>
+          );
+        })}
       </div>
 
       <Modal

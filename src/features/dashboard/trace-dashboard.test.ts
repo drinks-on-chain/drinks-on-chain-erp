@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { LotLockInfo, LotSummary, TraceDashboard } from "@drinks-on-chain/mocks";
+import type { LotLockInfo, LotSummary } from "@drinks-on-chain/mocks";
 import { erpFixtures as fx } from "@drinks-on-chain/mocks/fixtures";
-import { dashboardView } from "./trace-dashboard";
+import type { TraceDashboard } from "@/lib/erp/dashboard-schema";
+import { dashboardView, quarantineText } from "./trace-dashboard";
 
 const lot = (over: Partial<LotSummary>): LotSummary => ({ ...(fx.lots[0] as LotSummary), ...over });
 
@@ -144,6 +145,28 @@ describe("panel de la bodega", () => {
     });
     // Alertas: dos de fermentación, una cuarentena y dos incidencias.
     expect(view.alerts).toEqual({ count: 5, detail: "Temperatura · TK-04" });
+  });
+
+  it("cuarentena sin resolver: avisa con el tiempo que lleva solo si el servidor la marca", () => {
+    const row = (id: string, hours: number, overdue: boolean) => ({
+      harvestBatchId: id,
+      harvestBatchCode: `HARV-${id}`,
+      lotId: null,
+      intakeDate: "2026-09-20",
+      status: "QUARANTINE" as const,
+      quarantinedSince: "2026-09-21T10:00:00.000Z",
+      quarantineHours: hours,
+      quarantineOverdue: overdue,
+    });
+    const view = dashboardView({ ...EMPTY, pendingPhyto: [row("a", 30, false), row("b", 50, true)] });
+    expect(view.tasks.map((t) => [t.title, t.due, t.urgent])).toEqual([
+      ["Resolver uva en cuarentena", "Pendiente", true],
+      ["Cuarentena sin resolver", "Lleva 2 días en cuarentena", true],
+    ]);
+    expect(view.alerts).toEqual({ count: 2, detail: "Cuarentena sin resolver · HARV-b" });
+    expect(quarantineText(24)).toBe("Lleva 24 h en cuarentena");
+    expect(quarantineText(47)).toBe("Lleva 47 h en cuarentena");
+    expect(quarantineText(48)).toBe("Lleva 2 días en cuarentena");
   });
 
   it("ordena los candados por días que faltan y ofrece embotellar el liberado", () => {

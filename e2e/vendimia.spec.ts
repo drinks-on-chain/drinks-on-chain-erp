@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { trackErrors } from "./support";
+import { login, trackErrors } from "./support";
+
+/** Pesaje de Cinti Viejo pendiente de dictamen (fixtures de los mocks). */
+const HARVEST_PENDING = "93bd36a1-673b-52ed-adec-539d805cd018";
 
 // Flujo de origen a dictamen: terroir nuevo → pesaje (análisis opcional) → aprobación.
 // Tras crear datos se navega con clics: los mocks viven en la memoria de la página.
@@ -79,4 +82,31 @@ test("el agrónomo registra un terroir, pesa uva de esa parcela y aprueba el lot
   await page.getByRole("link", { name: "Vendimia y laboratorio" }).first().click();
   await expect(page.getByRole("row", { name: /HARV-2026-CINTI-/ })).toContainText("Aprobado");
   expect(errors).toEqual([]);
+});
+
+// Levantar una cuarentena exige motivo (D-6); aprobar una uva pendiente, no.
+test("una uva en cuarentena se puede mantener así y solo se aprueba indicando el motivo", async ({ page }) => {
+  await login(page, "enologa@cintiviejo.test");
+  await page.goto(`/vendimia/${HARVEST_PENDING}`);
+  await page.getByRole("button", { name: "Poner en cuarentena" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Motivo").fill("Sospecha de oídio en la muestra");
+  await dialog.getByRole("button", { name: "Sí, poner en cuarentena" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Reinspección que no la resuelve: otra cuarentena, también con motivo.
+  await page.getByRole("button", { name: "Mantener en cuarentena" }).click();
+  await dialog.getByLabel("Motivo").fill("Se repite la muestra");
+  await dialog.getByRole("button", { name: "Sí, mantener en cuarentena" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Aprobar lote" }).click();
+  await dialog.getByRole("button", { name: "Sí, aprobar" }).click();
+  await expect(dialog.getByText("Indica el motivo: queda en el historial del dictamen.")).toBeVisible();
+  await dialog.getByLabel("Motivo").fill("Segunda inspección sin síntomas");
+  await dialog.getByRole("button", { name: "Sí, aprobar" }).click();
+  await expect(dialog).toHaveCount(0);
+  const history = page.getByRole("list", { name: "Historial de dictámenes" });
+  await expect(history).toContainText("Se repite la muestra");
+  await expect(history).toContainText("Segunda inspección sin síntomas");
 });

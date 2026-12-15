@@ -167,6 +167,15 @@ const EXPLAINERS: Record<string, Explainer> = {
         ? "La uva ya entró a un tanque: su dictamen no cambia."
         : "Un dictamen aprobado o rechazado no se sustituye; si fue un error, regístralo como corrección.",
   },
+  TRC_PHYTO_SELF_DECISION: {
+    title: "Quien registró el pesaje no puede dictaminarlo",
+    hint: "Tu bodega exige que pese una persona y dictamine otra. Pide el dictamen a otra persona de dirección, enología o agronomía.",
+  },
+  TRC_PHYTO_QUARANTINE_LIMIT: {
+    title: "El pesaje llegó al máximo de cuarentenas seguidas",
+    facts: (v) => fact("Máximo de la bodega", v.meta.limit ?? v.expected),
+    hint: "Ya no admite otra cuarentena: aprueba o rechaza la uva.",
+  },
   TRC_MIXED_LOTS: {
     title: "Un tanque solo recibe uva de un lote",
     hint: "Elige pesajes del mismo lote.",

@@ -6,6 +6,7 @@ import { LAB_TARGETS, outOfRangeCount, readingState, targetText } from "./lab-ta
 import { emptyMaturity, maturityFieldErrors, sortAnalyses, toMaturityDto } from "./maturity";
 import {
   availableDecisions,
+  decisionConfig,
   canDecidePhyto,
   countByStatus,
   filterHarvests,
@@ -169,7 +170,9 @@ describe("dictamen y filtros", () => {
     expect(canDecidePhyto("QUARANTINE")).toBe(true);
     expect(canDecidePhyto("APPROVED")).toBe(false);
     expect(availableDecisions("REJECTED")).toEqual([]);
-    expect(availableDecisions("QUARANTINE")).toEqual(["REJECTED", "APPROVED"]);
+    expect(availableDecisions("QUARANTINE")).toEqual(["REJECTED", "QUARANTINE", "APPROVED"]);
+    expect(decisionConfig("QUARANTINE", "QUARANTINE").action).toBe("Mantener en cuarentena");
+    expect(decisionConfig("QUARANTINE", "PENDING_INSPECTION").action).toBe("Poner en cuarentena");
     expect(availableDecisions("PENDING_INSPECTION")).toHaveLength(3);
   });
 
@@ -240,10 +243,12 @@ describe("análisis de madurez (aparte del pesaje)", () => {
 });
 
 describe("historial de dictámenes", () => {
-  it("rechazar y poner en cuarentena exigen motivo; aprobar no", () => {
-    expect(requiresReason("REJECTED")).toBe(true);
-    expect(requiresReason("QUARANTINE")).toBe(true);
-    expect(requiresReason("APPROVED")).toBe(false);
+  it("rechazar, poner en cuarentena y levantarla exigen motivo; aprobar una uva pendiente no", () => {
+    expect(requiresReason("REJECTED", "PENDING_INSPECTION")).toBe(true);
+    expect(requiresReason("QUARANTINE", "PENDING_INSPECTION")).toBe(true);
+    expect(requiresReason("APPROVED", "PENDING_INSPECTION")).toBe(false);
+    expect(requiresReason("APPROVED", "QUARANTINE")).toBe(true);
+    expect(requiresReason("REJECTED", "QUARANTINE")).toBe(true);
   });
 
   it("ordena del más reciente al más antiguo: el primero es el vigente", () => {

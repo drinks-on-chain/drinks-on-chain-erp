@@ -154,6 +154,20 @@ describe("explicación de cada regla", () => {
     expect(alcohol.facts.map((f) => f.value)).toEqual(["900 L", "1.005 L"]);
   });
 
+  it("dictamen por otra persona y tope de cuarentenas", () => {
+    const self = explainViolation(
+      violation({ code: "TRC_PHYTO_SELF_DECISION", meta: { createdByMembershipId: "m-1" } }),
+    );
+    expect(self.title).toBe("Quien registró el pesaje no puede dictaminarlo");
+    // El id de la membresía no se enseña.
+    expect(self.facts).toEqual([]);
+    const limit = explainViolation(
+      violation({ code: "TRC_PHYTO_QUARANTINE_LIMIT", expected: 5, actual: 6, meta: { limit: 5 } }),
+    );
+    expect(limit.facts).toEqual([{ label: "Máximo de la bodega", value: "5" }]);
+    expect(limit.hint).toContain("aprueba o rechaza");
+  });
+
   it("dictamen, crianza, cortes y disponibilidad", () => {
     const phyto = explainViolation(
       violation({

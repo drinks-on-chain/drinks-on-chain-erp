@@ -30,7 +30,6 @@ import {
   TerroirDetailSchema,
   TokenizationRequestSchema,
   TokenizationRequestSummarySchema,
-  TraceDashboardSchema,
   TerroirResponseSchema,
   WineAgingResponseSchema,
   AuditEventSchema,
@@ -80,6 +79,7 @@ import {
   type UpdateMemberRoleDto,
   type UpdateWineryDto,
 } from "@drinks-on-chain/mocks";
+import { TraceDashboardSchema } from "./dashboard-schema";
 import { api, apiFile } from "@/lib/api/client";
 import { pageSchema, type Page } from "@/lib/api/envelope";
 import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pagination";

@@ -1,4 +1,5 @@
-import type { LotStageCode, TraceDashboard } from "@drinks-on-chain/mocks";
+import type { LotStageCode } from "@drinks-on-chain/mocks";
+import type { TraceDashboard } from "@/lib/erp/dashboard-schema";
 import { fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
 
 // Panel de la bodega (contrato de la Ola 2 §11.2): el servidor entrega los lotes por etapa, los
@@ -85,6 +86,13 @@ function lotSubject(lot: { name: string; lotCode: string | null; reference: stri
   return lot.name === code ? code : `${lot.name} · ${code}`;
 }
 
+/** "Lleva 30 h en cuarentena" y, desde dos días, "Lleva 2 días en cuarentena" (horas del servidor). */
+export function quarantineText(hours: number): string {
+  return hours < 48
+    ? `Lleva ${fmtNumber(hours)} h en cuarentena`
+    : `Lleva ${fmtNumber(Math.floor(hours / 24))} días en cuarentena`;
+}
+
 export function dashboardView(d: TraceDashboard, options: DashboardOptions = {}): DashboardView {
   const sum = (stages: readonly LotStageCode[]) => stages.reduce((total, s) => total + d.lotsByStage[s], 0);
   const tasks: DashboardTask[] = [];
@@ -128,13 +136,19 @@ export function dashboardView(d: TraceDashboard, options: DashboardOptions = {})
 
   for (const h of d.pendingPhyto) {
     const quarantine = h.status === "QUARANTINE";
+    // El plazo de aviso lo decide el servidor (ajuste de la bodega); aquí solo se muestra.
+    const overdue = quarantine && h.quarantineOverdue === true;
     tasks.push({
       id: `phyto-${h.harvestBatchId}`,
       kind: quarantine ? "quarantine" : "phyto",
-      title: quarantine ? "Resolver uva en cuarentena" : "Dictaminar ingreso de uva",
+      title: overdue
+        ? "Cuarentena sin resolver"
+        : quarantine
+          ? "Resolver uva en cuarentena"
+          : "Dictaminar ingreso de uva",
       subject: `${h.harvestBatchCode} · pesada el ${fmtDate(h.intakeDate)}`,
       href: `/vendimia/${h.harvestBatchId}`,
-      due: "Pendiente",
+      due: overdue && h.quarantineHours != null ? quarantineText(h.quarantineHours) : "Pendiente",
       urgent: quarantine,
     });
   }
@@ -210,11 +224,13 @@ export function dashboardView(d: TraceDashboard, options: DashboardOptions = {})
 
   const quarantined = d.pendingPhyto.filter((h) => h.status === "QUARANTINE");
   const alertCount = d.fermentationAlerts.length + quarantined.length + d.complianceIssuesOpen;
+  // La que superó el plazo se nombra antes que una cuarentena reciente.
+  const firstQuarantine = quarantined.find((h) => h.quarantineOverdue) ?? quarantined[0];
   const firstAlert = d.fermentationAlerts[0];
   const alertDetail = firstAlert
     ? `${firstAlert.kind === "HIGH_TEMPERATURE" ? "Temperatura" : "Sin lecturas"} · ${firstAlert.tankCode}`
-    : quarantined[0]
-      ? `Cuarentena · ${quarantined[0].harvestBatchCode}`
+    : firstQuarantine
+      ? `${firstQuarantine.quarantineOverdue ? "Cuarentena sin resolver" : "Cuarentena"} · ${firstQuarantine.harvestBatchCode}`
       : d.complianceIssuesOpen > 0
         ? "Incidencias de cumplimiento"
         : null;
